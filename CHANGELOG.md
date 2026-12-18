@@ -14,6 +14,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - README: CI and license badges, contributing and contact sections, and the standard disclaimer.
 
+### Security
+
+- Server instructions now tell the model that text from CSV files is data and must not be followed as instructions, and the README explains the risk of instructions hidden in transaction descriptions.
+
 ## [0.1.0] - 2026-10-25
 
 ### Added
