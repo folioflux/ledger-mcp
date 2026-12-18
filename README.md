@@ -239,6 +239,8 @@ source rows and the input hash through real MCP stdio calls.
 
 Your MCP client still sends tool results to whichever model it uses. Point `--dir` at a folder that contains only the exports you are willing to share with it.
 
+Tool results include text from your CSV files, such as payment descriptions and merchant names, and anyone who sends you money or names a merchant can write some of that text. The server's instructions tell the model to treat it as data, but a model can still be misled by text that looks like instructions. Be careful when the same client also has tools that can send messages, move money or change files.
+
 ## Limitations
 
 - Header detection knows English names only. Other layouts work after you save a mapping.
