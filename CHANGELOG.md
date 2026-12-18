@@ -10,6 +10,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - Security policy, contributing guide, code of conduct and issue templates.
 
+- `server.json` and `mcpName` for the official MCP Registry, as `com.folioflux/ledger-mcp`.
+
 ### Changed
 
 - README: CI and license badges, contributing and contact sections, and the standard disclaimer.

@@ -1,6 +1,7 @@
 {
   "name": "@folioflux/ledger-mcp",
   "version": "0.1.0",
+  "mcpName": "com.folioflux/ledger-mcp",
   "description": "Local, read-only MCP server with deterministic finance tools over your own CSV bank exports.",
   "license": "MIT",
   "author": "FolioFlux",
