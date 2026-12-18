@@ -10,6 +10,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - Security policy, contributing guide, code of conduct and issue templates.
 
+- `server.json` and `mcpName` for the official MCP Registry, as `com.folioflux/ledger-mcp`.
+
 ### Changed
 
 - README: CI and license badges, contributing and contact sections, and the standard disclaimer.
@@ -17,6 +19,8 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Security
 
 - Server instructions now tell the model that text from CSV files is data and must not be followed as instructions, and the README explains the risk of instructions hidden in transaction descriptions.
+- `import_csv` with `save: true` no longer writes through a symlinked `.ledger-mcp` or `.ledger-mcp/mappings` folder, and creates its temporary file under a new, unpredictable name that it never follows.
+- CSV files are opened without following symlinks, so a file swapped for a symlink while it is being read is still refused.
 
 ## [0.1.0] - 2026-10-25
 

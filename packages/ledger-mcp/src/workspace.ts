@@ -1,4 +1,15 @@
-import { lstat, mkdir, readdir, readFile, realpath, rename, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { constants } from 'node:fs';
+import {
+  lstat,
+  mkdir,
+  open,
+  readdir,
+  readFile,
+  realpath,
+  rename,
+  writeFile,
+} from 'node:fs/promises';
 import path from 'node:path';
 import type { CsvInput, FileFailure, ImportResult, Ledger, Mapping } from '@folioflux/ledger-core';
 import {
@@ -21,6 +32,19 @@ export const MAX_FILE_BYTES = 50 * 1024 * 1024;
 export const MAX_FILES = 1000;
 
 const CSV_NAME = /^[^/\\\0]+\.csv$/i;
+
+/** Flags that Node.js leaves undefined on Windows. */
+const optionalFlags = constants as Partial<Record<'O_NOFOLLOW' | 'O_NONBLOCK', number>>;
+
+/** Opens a file for reading without following a symlink (where the platform supports it) or blocking on a FIFO. */
+const READ_FLAGS =
+  constants.O_RDONLY | (optionalFlags.O_NOFOLLOW ?? 0) | (optionalFlags.O_NONBLOCK ?? 0);
+
+function errorCode(error: unknown): string | undefined {
+  return error instanceof Error && 'code' in error && typeof error.code === 'string'
+    ? error.code
+    : undefined;
+}
 
 /**
  * The exports folder. All file access goes through this class: it only reads
@@ -94,7 +118,32 @@ export class Workspace {
         `"${name}" is larger than ${MAX_FILE_BYTES} bytes.`,
       );
     }
-    return { name, bytes: new Uint8Array(await readFile(full)) };
+    // Check the opened file again, so a file swapped for a symlink after the
+    // check above is still refused.
+    let handle;
+    try {
+      handle = await open(full, READ_FLAGS);
+    } catch (error) {
+      if (errorCode(error) === 'ELOOP') {
+        throw new LedgerError(
+          'INVALID_ARGUMENT',
+          `"${name}" is not a regular file (symlinks are not followed).`,
+        );
+      }
+      throw new LedgerError('NOT_FOUND', `No file named "${name}" in the exports folder.`);
+    }
+    try {
+      const opened = await handle.stat();
+      if (!opened.isFile() || opened.size > MAX_FILE_BYTES) {
+        throw new LedgerError(
+          'INVALID_ARGUMENT',
+          `"${name}" changed while it was being read. Try again.`,
+        );
+      }
+      return { name, bytes: new Uint8Array(await handle.readFile()) };
+    } finally {
+      await handle.close();
+    }
   }
 
   private mappingPath(headerSha256: string): string {
@@ -164,15 +213,44 @@ export class Workspace {
   }
 
   /**
+   * Creates .ledger-mcp/ and .ledger-mcp/mappings/ if needed, and refuses to
+   * use them unless both are real folders inside the exports folder, so a
+   * symlink cannot redirect the write somewhere else.
+   */
+  private async mappingsFolder(): Promise<string> {
+    let folder = this.dir;
+    for (const part of MAPPINGS_DIR.split(path.sep)) {
+      folder = path.join(folder, part);
+      try {
+        await mkdir(folder);
+      } catch (error) {
+        if (errorCode(error) !== 'EEXIST') throw error;
+      }
+      const stat = await lstat(folder);
+      if (!stat.isDirectory()) {
+        throw new LedgerError(
+          'INVALID_ARGUMENT',
+          `${path.relative(this.dir, folder).split(path.sep).join('/')} must be a folder, not a symlink or a file, so the mapping was not saved.`,
+        );
+      }
+    }
+    return folder;
+  }
+
+  /**
    * Writes a confirmed mapping to .ledger-mcp/mappings/<header_sha256>.json.
    * This is the only write the server ever makes. Returns the relative path.
    */
   async saveMapping(mapping: Mapping): Promise<string> {
-    const folder = path.join(this.dir, MAPPINGS_DIR);
-    await mkdir(folder, { recursive: true });
-    const target = this.mappingPath(mapping.header_sha256);
-    const temp = `${target}.${process.pid}.tmp`;
-    await writeFile(temp, `${JSON.stringify(mapping, null, 2)}\n`, { encoding: 'utf8', flag: 'w' });
+    const folder = await this.mappingsFolder();
+    const target = path.join(folder, `${mapping.header_sha256}.json`);
+    // A new, unpredictable name, created exclusively: an existing file or
+    // symlink with that name makes the write fail instead of following it.
+    const temp = `${target}.${randomUUID()}.tmp`;
+    await writeFile(temp, `${JSON.stringify(mapping, null, 2)}\n`, {
+      encoding: 'utf8',
+      flag: 'wx',
+    });
     await rename(temp, target);
     return this.mappingRelativePath(mapping.header_sha256);
   }
