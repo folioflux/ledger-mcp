@@ -16,6 +16,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - README: CI and license badges, contributing and contact sections, and the standard disclaimer.
 
+### Security
+
+- `import_csv` with `save: true` no longer writes through a symlinked `.ledger-mcp` or `.ledger-mcp/mappings` folder, and creates its temporary file under a new, unpredictable name that it never follows.
+- CSV files are opened without following symlinks, so a file swapped for a symlink while it is being read is still refused.
+
 ## [0.1.0] - 2026-10-25
 
 ### Added

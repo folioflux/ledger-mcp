@@ -233,7 +233,7 @@ source rows and the input hash through real MCP stdio calls.
 ## Security
 
 - **Local.** The server runs on your machine and talks to your MCP client over stdio only. It opens no ports and makes no network requests; the test suite runs the built server with networking disabled and fails on any attempt.
-- **Read-only for your data.** CSV files are only read. The only write is a mapping file under `<dir>/.ledger-mcp/mappings/`, and only when you call `import_csv` with `save: true`.
+- **Read-only for your data.** CSV files are only read. The only write is a mapping file under `<dir>/.ledger-mcp/mappings/`, and only when you call `import_csv` with `save: true`. Both folders must be real folders: the server does not save through a symlink.
 - **Confined to one folder.** Only regular `*.csv` files directly inside `--dir` are read: no subfolders, no symlinks, no paths in file names, no hidden files. Files over 50 MiB and folders with more than 1000 CSV files are refused.
 - **No telemetry**, no accounts and no keys.
 

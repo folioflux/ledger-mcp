@@ -1,4 +1,4 @@
-import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Workspace } from '../src/index.js';
@@ -56,6 +56,18 @@ describe('file access', () => {
       'cedar-savings.csv',
       'dogwood-ambiguous-dates.csv',
     ]);
+  });
+
+  it.each([
+    ['.ledger-mcp', ''],
+    ['.ledger-mcp/mappings', '.ledger-mcp'],
+  ])('refuses to save a mapping through a symlinked %s folder', async (link, parent) => {
+    if (parent !== '') mkdirSync(path.join(dir, parent));
+    symlinkSync(outside, path.join(dir, link), 'dir');
+    const result = await session.call('import_csv', { file: 'alder-bank-current.csv', save: true });
+    expect(result.isError).toBe(true);
+    expect(result.text).toMatch(/must be a folder/);
+    expect(readdirSync(outside)).toEqual(['birch-card.csv']);
   });
 
   it('reports a missing exports folder', async () => {
