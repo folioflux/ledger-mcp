@@ -1,0 +1,34 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.folioflux/ledger-mcp",
+  "title": "ledger-mcp",
+  "description": "Local, read-only MCP server with deterministic finance tools over your own CSV bank exports.",
+  "version": "0.1.0",
+  "repository": {
+    "url": "https://github.com/folioflux/ledger-mcp",
+    "source": "github",
+    "subfolder": "packages/ledger-mcp"
+  },
+  "websiteUrl": "https://github.com/folioflux/ledger-mcp#readme",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "@folioflux/ledger-mcp",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "named",
+          "name": "--dir",
+          "description": "Folder that holds your CSV bank exports. Only *.csv files directly inside it are read.",
+          "isRequired": true,
+          "format": "filepath",
+          "placeholder": "/path/to/exports"
+        }
+      ]
+    }
+  ]
+}
